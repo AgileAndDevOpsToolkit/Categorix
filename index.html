@@ -464,6 +464,8 @@
   .done-col .column-header { padding: 1rem; }
   .done-col .column-items { padding: 0.8rem; gap: 0.4rem; }
 
+  #image-status { text-align: center; color: var(--text-dim); min-height: 1.25em; }
+
   .done-actions { display: flex; gap: 1rem; justify-content: center; padding: 1.5rem; flex-wrap: wrap; }
 
   .btn-action {
@@ -578,7 +580,10 @@
     <p id="done-summary"></p>
   </div>
   <div class="done-columns" id="done-columns"></div>
+  <p id="image-status" role="status"></p>
   <div class="done-actions">
+    <button class="btn-action" onclick="exportImage('download')">🖼️ Télécharger l’image</button>
+    <button class="btn-action" onclick="exportImage('copy')">📋 Copier l’image</button>
     <button class="btn-action" onclick="exportCSV()">📥 Exporter CSV</button>
     <button class="btn-action" onclick="replaySameCats()">↩️ Nouvelle liste</button>
     <button class="btn-action primary" onclick="restart()">🔄 Tout recommencer</button>
@@ -825,6 +830,7 @@
 
   // ── Done screen ──
   function updateDoneSummary() {
+    document.getElementById('image-status').textContent = '';
     const total = allWords.length;
     document.getElementById('done-summary').textContent =
       `${total} item${total > 1 ? 's' : ''} classé${total > 1 ? 's' : ''} — ` +
@@ -866,12 +872,123 @@
     });
 
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    downloadBlob(blob, 'tri-items.csv');
+  }
+
+  function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'tri-items.csv';
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  function renderResults() {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const theme = getComputedStyle(document.documentElement);
+    const color = name => theme.getPropertyValue('--' + name).trim();
+    const width = 460, gap = 16, lineHeight = 28;
+    const titleFont = '700 24px Outfit, sans-serif';
+    const itemFont = '500 21px Outfit, sans-serif';
+
+    // Mesurer toutes les lignes avant de dimensionner l’image, même hors écran.
+    function wrap(text, maxWidth) {
+      const lines = [];
+      let line = '';
+      for (const word of text.split(/\s+/)) {
+        const next = line ? line + ' ' + word : word;
+        if (ctx.measureText(next).width <= maxWidth) {
+          line = next;
+          continue;
+        }
+        if (line) lines.push(line);
+        line = '';
+        for (const char of word) {
+          if (ctx.measureText(line + char).width > maxWidth) {
+            lines.push(line);
+            line = '';
+          }
+          line += char;
+        }
+      }
+      lines.push(line);
+      return lines;
+    }
+
+    ctx.font = titleFont;
+    const titles = categories.map((name, i) => wrap(`${name} (${sorted[i].length})`, width - 40));
+    const headerHeight = 32 + lineHeight * Math.max(...titles.map(lines => lines.length));
+    ctx.font = itemFont;
+    const columns = sorted.map(items => items.map(word => wrap(word, width - 64)));
+    const itemHeight = lines => 24 + lines.length * lineHeight;
+    const heights = columns.map(items => items.reduce((h, lines) => h + itemHeight(lines) + 8, 0));
+    const imageWidth = gap + columns.length * (width + gap);
+    const imageHeight = headerHeight + Math.max(...heights) + 2 * gap;
+
+    // Limiter la résolution des longues listes pour éviter un canevas trop grand.
+    const scale = Math.min(2, 16384 / imageHeight, Math.sqrt(16000000 / (imageWidth * imageHeight)));
+    canvas.width = Math.ceil(imageWidth * scale);
+    canvas.height = Math.ceil(imageHeight * scale);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = color('bg');
+    ctx.fillRect(0, 0, imageWidth, imageHeight);
+    ctx.textBaseline = 'middle';
+
+    columns.forEach((items, i) => {
+      const x = gap + i * (width + gap);
+      const accent = color('c' + i);
+      const light = color('c' + i + '-light');
+      ctx.fillStyle = color('c' + i + '-bg');
+      ctx.beginPath();
+      ctx.roundRect(x, gap, width, headerHeight, 10);
+      ctx.fill();
+      ctx.fillStyle = light;
+      ctx.font = titleFont;
+      ctx.textAlign = 'center';
+      const center = gap + headerHeight / 2;
+      titles[i].forEach((line, j, lines) => {
+        ctx.fillText(line, x + width / 2, center + (j - (lines.length - 1) / 2) * lineHeight);
+      });
+
+      ctx.font = itemFont;
+      ctx.textAlign = 'left';
+      let y = gap + headerHeight + 8;
+      for (const lines of items) {
+        const height = itemHeight(lines);
+        ctx.fillStyle = accent + '26';
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, 8);
+        ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.fillRect(x, y + 4, 4, height - 8);
+        ctx.fillStyle = light;
+        lines.forEach((line, j) => ctx.fillText(line, x + 20, y + 12 + (j + 0.5) * lineHeight));
+        y += height + 8;
+      }
+    });
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG indisponible')), 'image/png');
+    });
+  }
+
+  async function exportImage(action) {
+    const status = document.getElementById('image-status');
+    status.textContent = '';
+    try {
+      if (action === 'copy') {
+        // Demander la copie pendant le clic, sans attendre l’encodage du PNG.
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderResults() })]);
+        status.textContent = 'Image copiée dans le presse-papiers.';
+      } else {
+        downloadBlob(await renderResults(), 'tri-items.png');
+      }
+    } catch {
+      status.textContent = action === 'copy'
+        ? 'Copie impossible dans ce navigateur. Vous pouvez télécharger l’image.'
+        : 'Impossible de créer l’image. Essayez l’export CSV.';
+    }
   }
 
   // ── Restart options ──

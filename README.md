@@ -9,7 +9,7 @@ Categorix est une application web autonome qui permet de répartir rapidement un
 1. Definissez deux ou trois categories aux noms distincts.
 2. Ajoutez les elements a trier, soit en les saisissant directement, soit en important un fichier texte.
 3. Classez chaque element dans la categorie appropriee.
-4. Consultez la repartition finale et exportez-la au format CSV.
+4. Consultez la repartition finale et exportez-la au format CSV ou PNG.
 
 Les elements sont melanges avant le debut du tri. Pendant le classement, la progression et le nombre d'elements de chaque categorie sont affiches en direct.
 
@@ -34,6 +34,8 @@ Cliquez sur le bouton de la categorie voulue ou utilisez le clavier :
 ## Resultat et export
 
 A la fin du tri, Categorix affiche les elements regroupes par categorie. L'option **Exporter CSV** telecharge un fichier `tri-items.csv` comportant les colonnes `Item` et `Categorie`.
+
+**Télécharger l’image** enregistre le classement complet dans `tri-items.png`, y compris les items hors écran. **Copier l’image** place le même PNG dans le presse-papiers si le navigateur l’autorise. Après un déplacement entre colonnes, relancez la copie pour obtenir le classement à jour.
 
 Vous pouvez ensuite commencer une nouvelle liste en conservant les categories actuelles, ou tout recommencer.
 
