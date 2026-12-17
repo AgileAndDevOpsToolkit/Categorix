@@ -1,0 +1,4 @@
+```
+Observe le fichier TODO.md Je veux que tu taites tous les items qui ne sont pas "DONE". Je veux que tu les traites un par un, successivement, en respectant le fichier AGENTS.md
+Je veux qu'après chaque item tu me demandes de tester et valider avant de passer à l'item suivant et c'est moi qui ferai le commit à chaque fois
+```

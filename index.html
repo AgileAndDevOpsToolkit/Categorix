@@ -701,21 +701,9 @@
     area.innerHTML = categories.map((c, i) => `
       <div class="column k${i}">
         <div class="column-header">${escapeHtml(c)} <span class="count" id="count-${i}">0</span></div>
-        <div class="column-items" id="items-${i}" data-category-index="${i}"></div>
+        <div class="column-items" id="items-${i}"></div>
       </div>`).join('');
-
-    area.querySelectorAll('.column-items').forEach(container => {
-      container.addEventListener('dragover', e => {
-        e.preventDefault();
-        container.classList.add('dragover');
-      });
-      container.addEventListener('dragleave', () => container.classList.remove('dragover'));
-      container.addEventListener('drop', e => {
-        e.preventDefault();
-        container.classList.remove('dragover');
-        moveChipToCategory(container, Number(container.dataset.categoryIndex));
-      });
-    });
+    enableDrops(area);
 
     // Buttons
     document.getElementById('buttons-row').innerHTML = categories.map((c, i) =>
@@ -787,6 +775,25 @@
     return chip;
   }
 
+  function enableDrops(area) {
+    area.querySelectorAll('.column-items').forEach((container, i) => {
+      container.addEventListener('dragover', e => {
+        e.preventDefault();
+        container.classList.add('dragover');
+      });
+      container.addEventListener('dragleave', () => container.classList.remove('dragover'));
+      container.addEventListener('drop', e => {
+        e.preventDefault();
+        container.classList.remove('dragover');
+        moveChipToCategory(container, i);
+        area.querySelectorAll('.count').forEach((count, index) => {
+          count.textContent = sorted[index].length;
+        });
+        if (area.id === 'done-columns') updateDoneSummary();
+      });
+    });
+  }
+
   function moveChipToCategory(targetContainer, targetIndex) {
     if (!draggedChip) return;
 
@@ -800,8 +807,6 @@
     sorted[targetIndex].unshift(word);
     draggedChip.dataset.categoryIndex = targetIndex;
     targetContainer.prepend(draggedChip);
-    document.getElementById('count-' + sourceIndex).textContent = sorted[sourceIndex].length;
-    document.getElementById('count-' + targetIndex).textContent = sorted[targetIndex].length;
   }
 
   function updateProgress() {
@@ -819,15 +824,19 @@
   });
 
   // ── Done screen ──
+  function updateDoneSummary() {
+    const total = allWords.length;
+    document.getElementById('done-summary').textContent =
+      `${total} item${total > 1 ? 's' : ''} classé${total > 1 ? 's' : ''} — ` +
+      categories.map((c, i) => `${c}: ${sorted[i].length}`).join(' · ');
+  }
+
   function showDone() {
     document.getElementById('game-screen').style.display = 'none';
     const doneScreen = document.getElementById('done-screen');
     doneScreen.style.display = 'flex';
 
-    const total = allWords.length;
-    document.getElementById('done-summary').textContent =
-      `${total} item${total > 1 ? 's' : ''} classée${total > 1 ? 's' : ''} — ` +
-      categories.map((c, i) => `${c}: ${sorted[i].length}`).join(' · ');
+    updateDoneSummary();
 
     const doneCols = document.getElementById('done-columns');
     doneCols.style.gridTemplateColumns = `repeat(${categories.length}, 1fr)`;
@@ -837,12 +846,11 @@
         <div class="column-items" id="done-items-${i}"></div>
       </div>`).join('');
 
+    enableDrops(doneCols);
     categories.forEach((c, i) => {
       const container = document.getElementById('done-items-' + i);
       sorted[i].forEach((w, j) => {
-        const chip = document.createElement('div');
-        chip.className = 'word-chip';
-        chip.textContent = w;
+        const chip = createChip(w, i);
         chip.style.animationDelay = `${j * 0.04}s`;
         container.appendChild(chip);
       });
