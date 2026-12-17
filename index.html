@@ -36,8 +36,11 @@
     justify-content: center;
     min-height: 100vh;
     padding: 2rem 1rem 3rem;
-    animation: fadeIn 0.6s ease;
+    animation: uploadFade 0.6s ease;
   }
+
+  /* Éviter un défilement temporaire pendant l'apparition du formulaire. */
+  @keyframes uploadFade { from { opacity: 0; } }
 
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(20px); }
@@ -148,7 +151,7 @@
   }
 
   .drop-zone {
-    width: min(94vw, 960px);
+    width: 100%;
     border: 2px dashed var(--surface2);
     border-radius: var(--radius);
     padding: 3.25rem 2rem;
@@ -184,6 +187,7 @@
 
   .or-divider {
     color: var(--text-dim);
+    text-align: center;
     margin: 1.3rem 0;
     font-size: 1.15rem;
     font-weight: 300;
@@ -192,6 +196,7 @@
   .manual-area { width: min(94vw, 960px); }
 
   .manual-area textarea {
+    display: block;
     width: 100%;
     height: 180px;
     background: var(--surface);
@@ -235,6 +240,48 @@
     text-align: center;
     font-family: 'DM Mono', monospace;
     min-height: 1.2em;
+  }
+
+  /* Adapter la saisie à la hauteur disponible sans réduire les caractères. */
+  @media (min-width: 760px) and (max-height: 1199px) {
+    #upload-screen { padding-block: clamp(0.5rem, 10vh - 5rem, 2rem); }
+    .drop-zone {
+      display: grid;
+      grid-template-columns: auto auto;
+      place-content: center;
+      column-gap: 1.25rem;
+      padding: clamp(0.5rem, 12vh - 6rem, 2.5rem) 1rem;
+    }
+    .drop-icon { grid-row: span 2; align-self: center; margin-bottom: 0; }
+    .or-divider { margin-block: 0.65rem; }
+    .manual-area textarea {
+      height: clamp(7rem, 25vh - 6rem, 180px);
+      padding-block: clamp(0.35rem, 10vh - 5.25rem, 1rem);
+    }
+  }
+
+  @media (min-width: 760px) and (max-height: 929px) {
+    .app-title { margin-bottom: 0; }
+    .app-subtitle, .cat-inputs { margin-bottom: clamp(0.5rem, 12vh - 4.25rem, 1.25rem); }
+  }
+
+  /* Sur un écran peu haut, proposer les deux modes de saisie côte à côte. */
+  @media (min-width: 760px) and (max-height: 819px) {
+    .manual-area {
+      display: grid;
+      grid-template-columns: 2fr 3fr;
+      column-gap: 1rem;
+    }
+    .drop-zone { grid-row: span 2; }
+    .manual-area textarea { height: clamp(6rem, 40vh - 10.5rem, 10rem); }
+    .or-divider { margin: 0 0 0.5rem; }
+    .btn-start, .validation-msg { grid-column: 1 / -1; }
+  }
+
+  @media (min-width: 760px) and (max-height: 719px) {
+    .cat-input, .btn-start { padding-block: 0.55rem; }
+    .manual-area textarea { padding-block: 0.5rem; }
+    .btn-start { margin-top: 0.5rem; }
   }
 
   /* ── GAME SCREEN ── */
@@ -496,16 +543,16 @@
   </div>
 
   <div class="section-label">2 · Vos items à classer</div>
-  <div class="drop-zone" id="drop-zone">
-    <span class="drop-icon">📂</span>
-    <div class="drop-text">Glissez un fichier ici</div>
-    <div class="drop-hint">.txt — un item par ligne</div>
-  </div>
-  <input type="file" id="file-input" accept=".txt,.csv,.text">
-
-  <div class="or-divider">— ou saisissez directement —</div>
-
   <div class="manual-area">
+    <div class="drop-zone" id="drop-zone">
+      <span class="drop-icon">📂</span>
+      <div class="drop-text">Glissez un fichier ici</div>
+      <div class="drop-hint">.txt — un item par ligne</div>
+    </div>
+    <input type="file" id="file-input" accept=".txt,.csv,.text">
+
+    <div class="or-divider">— ou saisissez directement —</div>
+
     <textarea id="manual-input" placeholder="Item 1&#10;Item 2&#10;Item 3&#10;..."></textarea>
     <button class="btn-start" id="btn-start">Lancer le tri</button>
     <div class="validation-msg" id="validation-msg"></div>
