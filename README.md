@@ -13,6 +13,8 @@ Categorix est une application web autonome qui permet de répartir rapidement un
 
 Les elements sont melanges avant le debut du tri. Pendant le classement, la progression et le nombre d'elements de chaque categorie sont affiches en direct.
 
+En cours de tri, cliquez sur **+ Ajouter des items**, saisissez ou collez un item par ligne, puis cliquez sur **Ajouter**. Les nouveaux items sont mélangés aux items restants. L’item affiché et les classements déjà effectués sont conservés.
+
 ## Ajouter une liste
 
 Vous pouvez :

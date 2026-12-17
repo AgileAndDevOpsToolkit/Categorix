@@ -195,7 +195,7 @@
 
   .manual-area { width: min(94vw, 960px); }
 
-  .manual-area textarea {
+  .manual-area textarea, #new-items {
     display: block;
     width: 100%;
     height: 180px;
@@ -210,7 +210,7 @@
     transition: border-color 0.3s;
   }
 
-  .manual-area textarea:focus { outline: none; border-color: var(--c1); }
+  .manual-area textarea:focus, #new-items:focus { outline: none; border-color: var(--c1); }
   .manual-area textarea::placeholder { color: var(--text-dim); }
 
   .btn-start {
@@ -297,6 +297,11 @@
   }
 
   .progress-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
     text-align: center;
     padding: 0.6rem;
     font-size: 0.95rem;
@@ -485,6 +490,23 @@
   .btn-action.primary { background: linear-gradient(135deg, var(--c0), var(--c1)); border-color: transparent; color: white; }
   .btn-action.primary:hover { box-shadow: 0 8px 25px rgba(168,85,247,0.3); }
 
+  .progress-text .btn-action { padding: 0.4rem 0.9rem; }
+
+  #add-dialog {
+    margin: auto;
+    width: min(92vw, 520px);
+    padding: 1.5rem;
+    border: 1px solid var(--surface2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+  }
+  #add-dialog::backdrop { background: rgba(0,0,0,0.6); }
+  #add-dialog label { display: block; margin: 1rem 0 0.5rem; color: var(--text-dim); }
+  #add-dialog .buttons-row { justify-content: flex-end; margin-top: 1rem; }
+  #add-dialog button { padding: 0.7rem 1rem; }
+  #add-dialog button:disabled { opacity: 0.45; cursor: default; }
+
   .kbd-hints {
     display: flex;
     gap: 1.5rem;
@@ -564,7 +586,21 @@
 <!-- GAME SCREEN -->
 <div id="game-screen">
   <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-  <div class="progress-text" id="progress-text">0 / 0</div>
+  <div class="progress-text">
+    <span id="progress-text" aria-live="polite">0 / 0</span>
+    <button class="btn-action" id="open-add">+ Ajouter des items</button>
+  </div>
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <form method="dialog">
+      <h2 id="add-title">Ajouter des items</h2>
+      <label for="new-items">Saisissez ou collez un item par ligne.</label>
+      <textarea id="new-items" autofocus></textarea>
+      <div class="buttons-row">
+        <button class="btn-action" type="button" id="cancel-add">Annuler</button>
+        <button class="btn-action primary" type="submit" id="confirm-add" disabled>Ajouter</button>
+      </div>
+    </form>
+  </dialog>
   <div class="columns-area" id="columns-area"></div>
   <div class="choice-area">
     <div class="current-word" id="current-word"></div>
@@ -635,8 +671,8 @@
     return catInputs.map(i => i.value.trim()).filter(v => v.length > 0);
   }
 
-  function getWords() {
-    return manualInput.value.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  function getWords(input = manualInput) {
+    return input.value.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0);
   }
 
   function checkReady() {
@@ -735,6 +771,26 @@
     nextWord();
   }
 
+  const addDialog = document.getElementById('add-dialog');
+  const newItems = document.getElementById('new-items');
+  const confirmAdd = document.getElementById('confirm-add');
+
+  document.getElementById('open-add').addEventListener('click', () => {
+    newItems.value = '';
+    confirmAdd.disabled = true;
+    addDialog.showModal();
+  });
+  document.getElementById('cancel-add').addEventListener('click', () => addDialog.close());
+  newItems.addEventListener('input', () => {
+    confirmAdd.disabled = !newItems.value.trim();
+  });
+  addDialog.querySelector('form').addEventListener('submit', () => {
+    const words = getWords(newItems);
+    allWords = allWords.concat(words);
+    remaining = shuffle(remaining.concat(words));
+    updateProgress();
+  });
+
   function nextWord() {
     if (remaining.length === 0) { showDone(); return; }
     currentWord = remaining.pop();
@@ -822,7 +878,7 @@
   }
 
   document.addEventListener('keydown', e => {
-    if (document.getElementById('game-screen').style.display !== 'flex') return;
+    if (addDialog.open || document.getElementById('game-screen').style.display !== 'flex') return;
     const keys = categories.length === 3 ? KEYS_3 : KEYS_2;
     const idx = keys.indexOf(e.key);
     if (idx !== -1) { e.preventDefault(); choose(idx); }
